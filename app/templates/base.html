@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{% block title %}Zoho Paynow{% endblock %}</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+	<header class="topbar">
+		<a class="brand" href="{{ url_for('admin.clients') }}">Zoho Paynow</a>
+		<nav>
+			<a href="{{ url_for('admin.clients') }}">Clients</a>
+			{% if session.get("admin_authenticated") %}
+			<form method="post" action="{{ url_for('admin.logout') }}">
+				<button type="submit" class="link-button">Logout</button>
+			</form>
+			{% endif %}
+		</nav>
+	</header>
+
+	<main class="page">
+		{% for category, message in get_flashed_messages(with_categories=true) %}
+		<div class="flash {{ category }}">{{ message }}</div>
+		{% endfor %}
+		{% block content %}{% endblock %}
+	</main>
+</body>
+</html>

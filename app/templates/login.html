@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Login - Zoho Paynow{% endblock %}
+{% block content %}
+<section class="auth-shell">
+	<form class="panel narrow" method="post">
+		<h1>Admin Login</h1>
+		<label>
+			<span>Username</span>
+			<input name="username" autocomplete="username" required>
+		</label>
+		<label>
+			<span>Password</span>
+			<input type="password" name="password" autocomplete="current-password" required>
+		</label>
+		<button type="submit" class="primary">Login</button>
+	</form>
+</section>
+{% endblock %}

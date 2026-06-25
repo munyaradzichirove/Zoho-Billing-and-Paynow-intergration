@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Client" if client else "Add Client" }} - Zoho Paynow{% endblock %}
+{% block content %}
+<section class="section-head">
+	<div>
+		<h1>{{ "Edit Client" if client else "Add Client" }}</h1>
+		<p>{{ client.display_name if client else "Create a new middleware client." }}</p>
+	</div>
+	<div class="head-actions">
+		{% if client %}
+		<button
+			type="button"
+			class="button"
+			data-refresh-token-url="{{ url_for('admin.refresh_client_token', client_id=client.id) }}"
+		>
+			Refresh Token
+		</button>
+		{% endif %}
+		<a class="button" href="{{ url_for('admin.clients') }}">Back</a>
+	</div>
+</section>
+
+{% if client %}
+<section class="endpoints">
+	<div>
+		<span>Zoho Trigger URL</span>
+		<code>{{ public_base_url }}/api/{{ client.id }}/zoho/paynow</code>
+	</div>
+	<div>
+		<span>Paynow Result URL</span>
+		<code>{{ public_base_url }}/api/{{ client.id }}/paynow/webhook</code>
+	</div>
+</section>
+{% endif %}
+
+<form class="settings-form" method="post">
+	<section class="panel">
+		<h2>Client</h2>
+		<div class="grid two">
+			<label><span>Display Name</span><input name="display_name" value="{{ client.display_name if client else '' }}" required></label>
+			<label class="check"><input type="checkbox" name="enabled" value="1" {% if not client or client.enabled %}checked{% endif %}><span>Enabled</span></label>
+		</div>
+	</section>
+
+	<section class="panel">
+		<h2>Zoho</h2>
+		<div class="grid two">
+			<label><span>Organization ID</span><input name="zoho_organization_id" value="{{ client.zoho_organization_id if client else '' }}" required></label>
+			<label><span>API Domain</span><input name="zoho_api_domain" value="{{ client.zoho_api_domain if client else 'https://www.zohoapis.com' }}"></label>
+			<label><span>Accounts Domain</span><input name="zoho_accounts_domain" value="{{ client.zoho_accounts_domain if client else 'https://accounts.zoho.com' }}"></label>
+			<label><span>Client ID</span><input name="zoho_client_id" value="{{ client.zoho_client_id if client else '' }}"></label>
+			<label><span>Client Secret</span><input type="password" name="zoho_client_secret" value="{{ client.zoho_client_secret if client else '' }}"></label>
+			<label><span>Refresh Token</span><input type="password" name="zoho_refresh_token" value="{{ client.zoho_refresh_token if client else '' }}"></label>
+			<label><span>Access Token</span><input type="password" name="zoho_access_token" value="{{ client.zoho_access_token if client else '' }}"></label>
+			<label><span>Token Expires At</span><input name="zoho_token_expires_at" value="{{ client.zoho_token_expires_at if client else '' }}" placeholder="2026-06-25T12:00:00+00:00"></label>
+		</div>
+	</section>
+
+	<section class="panel">
+		<h2>Paynow</h2>
+		<div class="grid two">
+			<label><span>Integration ID</span><input name="paynow_integration_id" value="{{ client.paynow_integration_id if client else '' }}" required></label>
+			<label><span>Integration Key</span><input type="password" name="paynow_integration_key" value="{{ client.paynow_integration_key if client else '' }}" required></label>
+			<label><span>Email</span><input type="email" name="paynow_email" value="{{ client.paynow_email if client else '' }}" required></label>
+			<label><span>Result URL</span><input name="paynow_result_url" value="{{ client.paynow_result_url if client else '' }}"></label>
+			<label><span>Return URL</span><input name="paynow_return_url" value="{{ client.paynow_return_url if client else '' }}"></label>
+		</div>
+	</section>
+
+	<section class="panel">
+		<h2>Payment Defaults</h2>
+		<div class="grid two">
+			<label><span>Payment Mode</span><input name="payment_mode" value="{{ client.payment_mode if client else 'cash' }}"></label>
+			<label><span>Description</span><textarea name="payment_description">{{ client.payment_description if client else 'Applied payment from Paynow middleware' }}</textarea></label>
+		</div>
+	</section>
+
+	<div class="form-actions">
+		<button type="submit" class="primary">Save Client</button>
+	</div>
+</form>
+
+{% if client %}
+<section class="section-head compact">
+	<div><h2>Transactions</h2></div>
+</section>
+{% include "_transactions.html" %}
+{% endif %}
+
+<dialog class="modal" id="confirmRefreshModal">
+	<form method="dialog">
+		<h2>Refresh Zoho Token</h2>
+		<p>This will request a fresh Zoho access token using the saved client ID, client secret, and refresh token.</p>
+		<div class="modal-actions">
+			<button value="cancel">Cancel</button>
+			<button value="confirm" class="primary">Refresh</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog class="modal" id="alertModal">
+	<form method="dialog">
+		<h2 id="alertTitle">Done</h2>
+		<p id="alertMessage"></p>
+		<div class="modal-actions">
+			<button value="ok" class="primary">OK</button>
+		</div>
+	</form>
+</dialog>
+
+<script>
+(() => {
+	const refreshButton = document.querySelector("[data-refresh-token-url]");
+	if (!refreshButton) return;
+
+	const confirmModal = document.getElementById("confirmRefreshModal");
+	const alertModal = document.getElementById("alertModal");
+	const alertTitle = document.getElementById("alertTitle");
+	const alertMessage = document.getElementById("alertMessage");
+
+	function showAlert(title, message) {
+		alertTitle.textContent = title;
+		alertMessage.textContent = message;
+		alertModal.showModal();
+	}
+
+	refreshButton.addEventListener("click", () => {
+		confirmModal.showModal();
+	});
+
+	confirmModal.addEventListener("close", async () => {
+		if (confirmModal.returnValue !== "confirm") return;
+
+		refreshButton.disabled = true;
+		refreshButton.textContent = "Refreshing...";
+
+		try {
+			const response = await fetch(refreshButton.dataset.refreshTokenUrl, { method: "POST" });
+			const data = await response.json();
+			if (!response.ok || data.status !== "success") {
+				throw new Error(data.message || "Could not refresh Zoho token");
+			}
+			showAlert("Token Refreshed", data.message || "Zoho access token refreshed.");
+		} catch (error) {
+			showAlert("Refresh Failed", error.message);
+		} finally {
+			refreshButton.disabled = false;
+			refreshButton.textContent = "Refresh Token";
+		}
+	});
+})();
+</script>
+{% endblock %}

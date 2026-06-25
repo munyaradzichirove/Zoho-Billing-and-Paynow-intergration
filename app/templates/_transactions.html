@@ -1,0 +1,36 @@
+<section class="table-wrap">
+	<table>
+		<thead>
+			<tr>
+				<th>Created</th>
+				<th>Client</th>
+				<th>Invoice</th>
+				<th>Amount</th>
+				<th>Status</th>
+				<th>Zoho Sync</th>
+				<th>Reference</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for txn in transactions %}
+			<tr>
+				<td>{{ txn.created_at }}</td>
+				<td>{{ txn.display_name }}</td>
+				<td>{{ txn.zoho_invoice_number or txn.zoho_invoice_id or "" }}</td>
+				<td>{{ txn.currency or "" }} {{ "%.2f"|format(txn.amount or 0) }}</td>
+				<td><span class="pill">{{ txn.status }}</span></td>
+				<td><span class="pill {{ 'ok' if txn.zoho_sync_status == 'Completed' else 'warn' if txn.zoho_sync_status == 'Pending' else 'bad' if txn.zoho_sync_status == 'Failed' else 'muted' }}">{{ txn.zoho_sync_status or "Blank" }}</span></td>
+				<td><code>{{ txn.transaction_id }}</code></td>
+				<td>
+					<form method="post" action="{{ url_for('admin.sync_transaction', transaction_id=txn.transaction_id) }}">
+						<button type="submit" {% if txn.zoho_sync_status == 'Completed' %}disabled title="Already synced"{% endif %}>Sync</button>
+					</form>
+				</td>
+			</tr>
+			{% else %}
+			<tr><td colspan="8" class="empty">No transactions yet.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</section>

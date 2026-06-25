@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Clients - Zoho Paynow{% endblock %}
+{% block content %}
+<section class="section-head">
+	<div>
+		<h1>Clients</h1>
+		<p>Manage per-client Zoho Billing and Paynow settings.</p>
+	</div>
+	<a class="button primary" href="{{ url_for('admin.new_client') }}">Add Client</a>
+</section>
+
+<section class="table-wrap">
+	<table>
+		<thead>
+			<tr>
+				<th>Name</th>
+				<th>Record ID</th>
+				<th>Zoho Org</th>
+				<th>Status</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for client in clients %}
+			<tr>
+				<td>{{ client.display_name }}</td>
+				<td><code>{{ client.id }}</code></td>
+				<td>{{ client.zoho_organization_id }}</td>
+				<td><span class="pill {{ 'ok' if client.enabled else 'muted' }}">{{ "Enabled" if client.enabled else "Disabled" }}</span></td>
+				<td><a href="{{ url_for('admin.edit_client', client_id=client.id) }}">Edit</a></td>
+			</tr>
+			{% else %}
+			<tr><td colspan="5" class="empty">No clients yet.</td></tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</section>
+
+<section class="section-head compact">
+	<div>
+		<h2>Recent Transactions</h2>
+	</div>
+</section>
+{% include "_transactions.html" %}
+{% endblock %}
